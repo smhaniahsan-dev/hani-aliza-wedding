@@ -139,7 +139,6 @@ input,select{font-size:21px;font-variant-numeric:lining-nums;border-bottom-width
 <p><i>invite you to celebrate their wedding</i></p>
 <div class="when"><span>Thursday</span><b>21 January 2027</b><span>Karachi</span></div></div></section>
 <div class="silk" aria-hidden="true"></div>
-<section class="song"><p class="kicker">Our song</p><div class="yt"><div id="yt" data-v="zlt38OOqwDc"></div></div></section>
 <section style="padding-top:20px"><p class="kicker">The wait</p><h2>Until we say<br>Rukhsati</h2><div class="rule">◆</div><div class="count" role="timer"><div><b></b><span>Days</span></div><div><b></b><span>Hours</span></div><div><b></b><span>Minutes</span></div><div><b></b><span>Seconds</span></div></div></section>
 
 <section class="alt"><p class="kicker">Chapter by chapter</p><h2>Our story</h2><div class="rule">◆</div><div class="story">
@@ -158,32 +157,34 @@ input,select{font-size:21px;font-variant-numeric:lining-nums;border-bottom-width
 <section class="alt"><div class="wax" role="img" aria-label="Gold wax seal"></div>
 <h1 style="font-size:52px">Hani &amp; Aliza</h1><p><i>Thank you for being part of our story.</i></p></section>
 </main>
-<button class="music" aria-label="Play music">♪</button>
+
 <script>
 const D={"bride": "Aliza", "groom": "Hani", "date": "2027-01-21T20:30+05:00", "city": "Karachi", "whatsapp": "923322331178"};
 const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
 const gate=$('.gate'), mbtn=$('.music'), main=$('main');
 document.body.classList.add('locked'); main.inert=true; scrollTo(0,0);
 let ac, timer, playing=false, step=0;
-function note(f,t){const o=ac.createOscillator(),g=ac.createGain();o.type='triangle';o.frequency.value=f;
- g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(.07,t+.03);g.gain.exponentialRampToValueAtTime(.001,t+2.4);
- o.connect(g).connect(ac.destination);o.start(t);o.stop(t+2.5)}
-const CHORDS=[[261.6,329.6,392,523.3],[220,261.6,329.6,440],[174.6,220,261.6,349.2],[196,246.9,293.7,392]];
-function tick(){const c=CHORDS[Math.floor(step/6)%4];note(c[[0,1,2,3,2,1][step%6]],ac.currentTime+.02);step++}
-let yt=null, ytReady=false, useYt=!!$('#yt');
-function label(){mbtn.textContent=playing?'❚❚':'♪';mbtn.setAttribute('aria-label',playing?'Pause music':'Play music')}
-if(useYt){
- window.onYouTubeIframeAPIReady=()=>{yt=new YT.Player('yt',{width:'100%',height:'100%',videoId:$('#yt').dataset.v,
-  playerVars:{playsinline:1,rel:0,loop:1,playlist:$('#yt').dataset.v},
-  events:{onReady:()=>{ytReady=true;if(playing)yt.playVideo()},
-   onStateChange:e=>{if(e.data===1||e.data===2){playing=e.data===1;label()}},
-   onError:()=>{useYt=false;$('.song').hidden=true;if(playing)music(true)}}})};
- const api=document.createElement('script');api.src='https://www.youtube.com/iframe_api';
- api.onerror=()=>{useYt=false;$('.song').hidden=true;if(playing)music(true)};document.head.appendChild(api)}
-function music(on){playing=on;if(useYt){clearInterval(timer);label();if(ytReady)on?yt.playVideo():yt.pauseVideo();return}clearInterval(timer);mbtn.textContent=on?'❚❚':'♪';
+let bus;
+function room(){if(bus&&bus.context===ac)return bus;
+ bus=ac.createGain();const dry=ac.createGain(),wet=ac.createGain(),rv=ac.createConvolver(),n=Math.ceil(ac.sampleRate*2.6),ir=ac.createBuffer(2,n,ac.sampleRate);
+ for(let c=0;c<2;c++){const d=ir.getChannelData(c);for(let i=0;i<n;i++)d[i]=(Math.random()*2-1)*Math.pow(1-i/n,3.2)}
+ rv.buffer=ir;dry.gain.value=.9;wet.gain.value=.22;bus.connect(dry);dry.connect(ac.destination);bus.connect(rv);rv.connect(wet);wet.connect(ac.destination);return bus}
+function tone(f,t,vol,len){const o=ac.createOscillator(),g=ac.createGain();o.frequency.value=f;
+ g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(vol,t+.008);g.gain.exponentialRampToValueAtTime(.0001,t+len);
+ o.connect(g);g.connect(room());o.start(t);o.stop(t+len+.05)}
+function harp(f,t,v){tone(f,t,v,2.4);tone(f*2,t,v*.34,1.2);tone(f*3,t,v*.12,.6)}
+function box(f,t){tone(f,t,.028,1.8);tone(f*3.01,t,.006,.5)}
+const CHORDS=[[130.8,261.6,329.6,392,523.3,659.3],[110,220,261.6,329.6,440,523.3],[87.3,174.6,220,261.6,349.2,440],[98,196,246.9,293.7,392,493.9]];
+const MELODY=[[1318.5,1568],[1318.5,1046.5],[1046.5,1396.9],[1174.7,987.8]];
+function play(i,t){const bar=Math.floor(i/8)%4,k=i%8,c=CHORDS[bar];
+ if(k===0)harp(c[0],t,.07);
+ harp(c[[1,2,3,4,5,4,3,2][k]],t+Math.random()*.012,k===0?.075:.055);
+ if(k===0||k===4)box(MELODY[bar][k/4],t+.02)}
+function tick(){play(step,ac.currentTime+.03);step++}
+function music(on){if(!mbtn)return;playing=on;clearInterval(timer);mbtn.textContent=on?'❚❚':'♪';
  mbtn.setAttribute('aria-label',on?'Pause music':'Play music');
- if(on){ac=ac||new (window.AudioContext||window.webkitAudioContext)();ac.resume();timer=setInterval(tick,430)}}
-mbtn.onclick=()=>music(!playing);
+ if(on){ac=ac||new (window.AudioContext||window.webkitAudioContext)();ac.resume();timer=setInterval(tick,360)}else if(ac)ac.suspend()}
+if(mbtn)mbtn.onclick=()=>music(!playing);
 function burst(t,len,type,freq,q,vol){const n=Math.ceil(ac.sampleRate*len),b=ac.createBuffer(1,n,ac.sampleRate),d=b.getChannelData(0);
  for(let i=0;i<n;i++)d[i]=(Math.random()*2-1)*Math.pow(1-i/n,3);
  const s=ac.createBufferSource(),fl=ac.createBiquadFilter(),g=ac.createGain();s.buffer=b;fl.type=type;fl.frequency.value=freq;fl.Q.value=q;g.gain.value=vol;
@@ -193,7 +194,7 @@ function crack(){const t=ac.currentTime+.02;
  [[.06,3200,.5],[.1,2400,.35],[.135,4100,.4],[.19,2800,.22],[.25,3600,.14]].forEach(([d,f,v])=>burst(t+d,.035,'bandpass',f,3,v*1.6));
  burst(t+.3,.5,'bandpass',1400,.6,.16)}
 let cracked=false;
-$('#seal').onclick=()=>{if(gate.classList.contains('open'))return;gate.classList.add('open');document.body.classList.remove('locked');main.inert=false;mbtn.style.display='block';music(true);const rec=$('#crk');
+$('#seal').onclick=()=>{if(gate.classList.contains('open'))return;gate.classList.add('open');document.body.classList.remove('locked');main.inert=false;if(mbtn){mbtn.style.display='block';music(true)}const rec=$('#crk');
  if(rec){rec.play().catch(()=>{});setTimeout(()=>gate.classList.add('broken'),960);setTimeout(()=>gate.classList.add('away'),2250)}
  else if(!cracked){cracked=true;crack()}
  setTimeout(()=>$$('.hero .rv').forEach(e=>e.classList.add('in')),$('#crk')?2750:700)};
